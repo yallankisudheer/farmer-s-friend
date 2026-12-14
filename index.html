@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>పద్మాపురం - రైతు వాతావరణం</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #131f33;
+      --card-inner: #0c1626;
+      --border: #253652;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --sun: #fbbf24;
+      --rain: #38bdf8;
+      --wind: #34d399;
+      --temp: #fb923c;
+      --alert: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans Telugu', sans-serif;
+      background: radial-gradient(circle at top, #152540 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px;
+      font-size: 22px;
+      line-height: 1.4;
+    }
+
+    .container { max-width: 540px; margin: 0 auto; }
+
+    /* Top Village Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      padding: 12px 16px;
+      border-radius: 20px;
+      border: 2px solid var(--border);
+      margin-bottom: 14px;
+      gap: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .village-title {
+      font-size: 24px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-change {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 18px;
+      font-size: 20px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+    .btn-change:active { transform: scale(0.96); }
+
+    /* >50% Rain Alert Banner */
+    .alert-banner {
+      display: none;
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      color: #fff;
+      padding: 16px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+      font-size: 23px;
+      font-weight: 800;
+      text-align: center;
+      border: 2px solid #fca5a5;
+      box-shadow: 0 8px 22px rgba(220, 38, 38, 0.45);
+      animation: pulseAlert 1.6s infinite;
+    }
+    @keyframes pulseAlert {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+
+    /* Realistic 3D Weather Stage */
+    .stage-3d {
+      position: relative;
+      height: 235px;
+      border-radius: 26px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      perspective: 950px;
+      border: 2px solid var(--border);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      transition: background 0.7s ease;
+    }
+    .stage-sun {
+      background: linear-gradient(180deg, #0369a1 0%, #0ea5e9 52%, #7dd3fc 85%, #fef08a 100%);
+    }
+    .stage-rain {
+      background: linear-gradient(180deg, #090f1d 0%, #162338 58%, #263852 100%);
+    }
+    .stage-wind {
+      background: linear-gradient(180deg, #064e3b 0%, #059669 62%, #34d399 100%);
+    }
+
+    #weatherCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .stage-badge {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      background: rgba(11, 18, 32, 0.85);
+      backdrop-filter: blur(6px);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 23px;
+      font-weight: 800;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* Main Hero Card */
+    .hero-card {
+      background: var(--card);
+      border-radius: 26px;
+      padding: 20px 18px;
+      border: 2px solid var(--border);
+      margin-bottom: 18px;
+      text-align: center;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+    .rain-percent {
+      font-size: 62px;
+      font-weight: 800;
+      color: var(--rain);
+      line-height: 1.05;
+      text-shadow: 0 4px 18px rgba(56, 189, 248, 0.35);
+    }
+    .rain-label {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+    .time-box {
+      background: var(--card-inner);
+      border: 2px solid #2b4c7e;
+      border-radius: 18px;
+      padding: 14px 16px;
+      font-size: 25px;
+      font-weight: 800;
+      color: #fde047;
+      margin-bottom: 16px;
+    }
+
+    /* Temperature & Wind Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .metric-tile {
+      background: var(--card-inner);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 10px;
+    }
+    .metric-main {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .metric-temp { color: var(--temp); }
+    .metric-wind { color: var(--wind); }
+    .metric-sub {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Compact Action Row */
+    .actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .btn-speak {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      padding: 12px 24px;
+      font-size: 22px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 5px 14px rgba(22, 163, 74, 0.4);
+    }
+    .btn-speak:active { transform: scale(0.96); }
+    .btn-speak.speaking {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      box-shadow: 0 5px 14px rgba(245, 158, 11, 0.45);
+    }
+
+    .btn-bell {
+      background: var(--card-inner);
+      color: #fff;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 18px;
+      font-size: 22px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .btn-bell.active {
+      background: #92400e;
+      border-color: #fbbf24;
+    }
+
+    /* 7-Day Forecast */
+    .section-title {
+      font-size: 25px;
+      font-weight: 800;
+      margin: 18px 0 12px;
+    }
+    .week-list { display: flex; flex-direction: column; gap: 10px; }
+    .day-row {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      display: grid;
+      grid-template-columns: 1.25fr 0.6fr 1.1fr 0.8fr;
+      align-items: center;
+      gap: 6px;
+    }
+    .day-name { font-size: 22px; font-weight: 800; }
+    .day-icon { font-size: 34px; text-align: center; }
+    .day-temp {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--temp);
+      text-align: center;
+    }
+    .day-prob {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--rain);
+      text-align: right;
+    }
+
+    /* Location Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.84);
+      z-index: 50;
+      padding: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 480px;
+      border-radius: 24px;
+      padding: 20px;
+      border: 2px solid var(--border);
+    }
+    .modal h2 { font-size: 25px; margin-bottom: 14px; }
+    .preset-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--card-inner);
+      color: #fff;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 22px;
+      font-weight: 700;
+      font-family: inherit;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .preset-btn.gps {
+      background: #1d4ed8;
+      border-color: #60a5fa;
+      text-align: center;
+    }
+    .btn-close {
+      width: 100%;
+      background: #475569;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 21px;
+      font-weight: 700;
+      font-family: inherit;
+      margin-top: 6px;
+      cursor: pointer;
+    }
+
+    /* Footer & Credits */
+    .footer-box {
+      text-align: center;
+      margin-top: 22px;
+      padding-bottom: 18px;
+    }
+    .status-note {
+      font-size: 16px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .credits {
+      font-size: 21px;
+      font-weight: 800;
+      color: #fde047;
+      letter-spacing: 0.4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Location Bar -->
+    <div class="top-bar">
+      <div class="village-title">📍 <span id="villageName">పద్మాపురం</span></div>
+      <button class="btn-change" onclick="openLocationModal()">మార్చు</button>
+    </div>
+
+    <!-- >50% Rain Warning Banner -->
+    <div id="alertBanner" class="alert-banner"></div>
+
+    <!-- Realistic 3D Weather Canvas Stage -->
+    <div id="stage3d" class="stage-3d stage-sun">
+      <canvas id="weatherCanvas"></canvas>
+      <div id="stageBadge" class="stage-badge">☀️ ఎండ</div>
+    </div>
+
+    <!-- Main Today Card -->
+    <div class="hero-card">
+      <div id="rainPercent" class="rain-percent">--%</div>
+      <div class="rain-label">ఈరోజు వర్షం పడే అవకాశం</div>
+
+      <!-- Line spoken by the Listen button -->
+      <div id="rainTimeBox" class="time-box">సమయం లెక్కిస్తోంది...</div>
+
+      <!-- Temperature & Wind -->
+      <div class="metrics-grid">
+        <div class="metric-tile">
+          <div id="tempCurrent" class="metric-main metric-temp">🌡️ --°C</div>
+          <div id="tempRange" class="metric-sub">గరిష్టం --° / కనిష్టం --°</div>
+        </div>
+        <div class="metric-tile">
+          <div id="windSpeedVal" class="metric-main metric-wind">💨 -- కి.మీ.</div>
+          <div class="metric-sub">గాలి వేగం / గంటకు</div>
+        </div>
+      </div>
+
+      <!-- Compact Listen & Alert Buttons -->
+      <div class="actions-row">
+        <button id="speakBtn" class="btn-speak" onclick="speakRainLine()">🔊 వినండి</button>
+        <button id="bellBtn" class="btn-bell" onclick="enableNotifications()" title="వర్షం అలర్ట్">🔔 అలర్ట్</button>
+      </div>
+    </div>
+
+    <!-- 7-Day Forecast -->
+    <div class="section-title">వచ్చే 7 రోజుల వాతావరణం</div>
+    <div id="weekList" class="week-list"></div>
+
+    <!-- Footer & Credits -->
+    <div class="footer-box">
+      <div id="cacheStatus" class="status-note">Open-Meteo ద్వారా ఉచిత వాతావరణ సమాచారం</div>
+      <div class="credits">యల్లంకి.సుధీర్</div>
+    </div>
+  </div>
+
+  <!-- Location Selector Modal -->
+  <div id="locationModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>మీ గ్రామం ఎంచుకోండి</h2>
+      <button class="preset-btn gps" onclick="useCurrentGPS()">📍 నా ప్రస్తుత ప్రాంతం (GPS)</button>
+      <div id="presetList"></div>
+      <button class="btn-close" onclick="closeLocationModal()">మూసివేయండి</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. DEFAULT VILLAGE (PADMAPURAM - 517167) & PRESETS
+    // ==========================================
+    const PRESET_VILLAGES = [
+      { name: "పద్మాపురం", lat: 13.263959, lon: 79.348184 },
+      { name: "ఎస్.ఆర్. పురం", lat: 13.2750, lon: 79.3350 },
+      { name: "కార్వేటినగరం", lat: 13.4139, lon: 79.4425 },
+      { name: "చిత్తూరు", lat: 13.2172, lon: 79.1003 },
+      { name: "తిరుపతి", lat: 13.6288, lon: 79.4192 }
+    ];
+
+    const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes cache
+    let spokenLineTelugu = "";
+    let activeUtterance = null;
+    let animFrameId = null;
+
+    // ==========================================
+    // 2. LOCATION MANAGEMENT
+    // ==========================================
+    function getSavedLocation() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("farmer_village_padmapuram_v2"));
+        if (saved && saved.lat && saved.lon) return saved;
+      } catch (e) {}
+      return PRESET_VILLAGES[0];
+    }
+
+    function setLocation(loc) {
+      localStorage.setItem("farmer_village_padmapuram_v2", JSON.stringify(loc));
+      document.getElementById("villageName").textContent = loc.name;
+      closeLocationModal();
+      loadWeather(loc);
+    }
+
+    function openLocationModal() {
+      const list = document.getElementById("presetList");
+      list.innerHTML = "";
+      PRESET_VILLAGES.forEach(v => {
+        const btn = document.createElement("button");
+        btn.className = "preset-btn";
+        btn.textContent = "🏡 " + v.name;
+        btn.onclick = () => setLocation(v);
+        list.appendChild(btn);
+      });
+      document.getElementById("locationModal").style.display = "flex";
+    }
+
+    function closeLocationModal() {
+      document.getElementById("locationModal").style.display = "none";
+    }
+
+    function useCurrentGPS() {
+      if (!navigator.geolocation) {
+        alert("మీ ఫోన్‌లో GPS సపోర్ట్ లేదు.");
+        return;
+      }
+      document.getElementById("villageName").textContent = "GPS వెతుకుతోంది...";
+      closeLocationModal();
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          setLocation({
+            name: "నా ప్రస్తుత ప్రాంతం",
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lon: Number(pos.coords.longitude.toFixed(6))
+          });
+        },
+        () => {
+          alert("GPS అనుమతి లభించలేదు. మీ గ్రామాన్ని జాబితా నుండి ఎంచుకోండి.");
+          const fallback = getSavedLocation();
+          document.getElementById("villageName").textContent = fallback.name;
+        }
+      );
+    }
+
+    // ==========================================
+    // 3. OPEN-METEO API FETCH (WITH TEMPERATURE)
+    // ==========================================
+    async function loadWeather(loc) {
+      // v2 cache key guarantees fresh data with temperature fields
+      const cacheKey = `om_weather_v2_${loc.lat}_${loc.lon}`;
+      try {
+        const cachedRaw = localStorage.getItem(cacheKey);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (
+            Date.now() - cached.timestamp < CACHE_TTL_MS &&
+            cached.data?.current?.temperature_2m !== undefined &&
+            cached.data?.daily?.temperature_2m_max !== undefined
+          ) {
+            renderWeather(cached.data, true);
+            return;
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const url =
+          `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}` +
+          `&current=temperature_2m,weather_code,wind_speed_10m` +
+          `&hourly=precipitation_probability,weather_code` +
+          `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max` +
+          `&timezone=auto&forecast_days=7`;
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Open-Meteo network error");
+        const data = await res.json();
+
+        localStorage.setItem(cacheKey, JSON.stringify({
+          timestamp: Date.now(),
+          data
+        }));
+
+        renderWeather(data, false);
+      } catch (err) {
+        console.error(err);
+        document.getElementById("rainTimeBox").textContent =
+          "ఇంటర్నెట్ కనెక్షన్ తనిఖీ చేయండి.";
+      }
+    }
+
+    // ==========================================
+    // 4. PARSE & RENDER (RAIN, SUN, WIND & TEMP)
+    // ==========================================
+    function formatTeluguHour(isoString) {
+      const date = new Date(isoString);
+      const h = date.getHours();
+      let period = "ఉదయం";
+      if (h >= 12 && h < 16) period = "మధ్యాహ్నం";
+      else if (h >= 16 && h < 19) period = "సాయంత్రం";
+      else if (h >= 19 || h < 4) period = "రాత్రి";
+      const hour12 = h % 12 === 0 ? 12 : h % 12;
+      return `${period} ${hour12} గంటలకు`;
+    }
+
+    function getTeluguDayName(dateStr, index) {
+      if (index === 0) return "ఈరోజు";
+      if (index === 1) return "రేపు";
+      const d = new Date(dateStr + "T00:00:00");
+      const days = ["ఆదివారం", "సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం"];
+      return days[d.getDay()];
+    }
+
+    function isRainWmoCode(code) {
+      return (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || (code >= 95 && code <= 99);
+    }
+
+    function renderWeather(data, fromCache) {
+      const daily = data.daily;
+      const hourly = data.hourly;
+      const current = data.current || {};
+      if (!daily || !daily.time?.length) return;
+
+      const todayDailyProb = daily.precipitation_probability_max?.[0] ?? 0;
+      const windSpeed = Math.round(current.wind_speed_10m ?? daily.wind_speed_10m_max?.[0] ?? 0);
+      const curTemp = Math.round(current.temperature_2m ?? daily.temperature_2m_max?.[0] ?? 0);
+      const maxTemp = Math.round(daily.temperature_2m_max?.[0] ?? curTemp);
+      const minTemp = Math.round(daily.temperature_2m_min?.[0] ?? curTemp);
+
+      // Scan remaining hours of today for peak rain probability & start time
+      const now = new Date();
+      const todayDatePrefix = daily.time[0];
+      let peakHourProb = todayDailyProb;
+      let expectedRainTime = null;
+
+      hourly.time.forEach((tStr, i) => {
+        if (!tStr.startsWith(todayDatePrefix)) return;
+        const slotDate = new Date(tStr);
+        if (slotDate < new Date(now.getTime() - 3600000)) return;
+
+        const p = hourly.precipitation_probability?.[i] ?? 0;
+        if (p >= 40 && !expectedRainTime) {
+          expectedRainTime = formatTeluguHour(tStr);
+        }
+        if (p > peakHourProb) {
+          peakHourProb = p;
+          expectedRainTime = formatTeluguHour(tStr);
+        }
+      });
+
+      const finalTodayRainProb = Math.max(todayDailyProb, peakHourProb);
+
+      // Update Hero Metrics
+      document.getElementById("rainPercent").textContent = `${finalTodayRainProb}%`;
+
+      // Line directly below the percentage (spoken by Listen button)
+      if (finalTodayRainProb >= 30 && expectedRainTime) {
+        spokenLineTelugu = `${expectedRainTime} వర్షం పడవచ్చు`;
+        document.getElementById("rainTimeBox").textContent = `⏰ ${spokenLineTelugu}`;
+      } else {
+        spokenLineTelugu = "ఈరోజు వర్షం పడే అవకాశం తక్కువ";
+        document.getElementById("rainTimeBox").textContent = `☀️ ${spokenLineTelugu}`;
+      }
+
+      document.getElementById("tempCurrent").textContent = `🌡️ ${curTemp}°C`;
+      document.getElementById("tempRange").textContent = `గరిష్టం ${maxTemp}° / కనిష్టం ${minTemp}°`;
+      document.getElementById("windSpeedVal").textContent = `💨 ${windSpeed} కి.మీ.`;
+
+      // Choose Realistic 3D Animation Mode
+      if (finalTodayRainProb >= 45 || isRainWmoCode(current.weather_code)) {
+        startStageAnimation("rain", "🌧️ వర్షం");
+      } else if (windSpeed >= 22) {
+        startStageAnimation("wind", "💨 బలమైన గాలి");
+      } else {
+        startStageAnimation("sun", "☀️ ఎండ");
+      }
+
+      // >50% Rain Alert Banner & Notification
+      const alertBanner = document.getElementById("alertBanner");
+      if (finalTodayRainProb > 50) {
+        const msg = `⚠️ హెచ్చరిక! ఈరోజు ${finalTodayRainProb}% వర్షం పడే అవకాశం ఉంది!`;
+        alertBanner.textContent = msg;
+        alertBanner.style.display = "block";
+        triggerBrowserNotification(msg, spokenLineTelugu);
+      } else {
+        alertBanner.style.display = "none";
+      }
+
+      // Render 7-Day Forecast
+      const weekList = document.getElementById("weekList");
+      weekList.innerHTML = "";
+      daily.time.slice(0, 7).forEach((dateStr, idx) => {
+        const prob = daily.precipitation_probability_max?.[idx] ?? 0;
+        const wSpeed = Math.round(daily.wind_speed_10m_max?.[idx] ?? 0);
+        const wCode = daily.weather_code?.[idx] ?? 0;
+        const dMax = Math.round(daily.temperature_2m_max?.[idx] ?? 0);
+        const dMin = Math.round(daily.temperature_2m_min?.[idx] ?? 0);
+        const dayLabel = getTeluguDayName(dateStr, idx);
+
+        let icon = "☀️";
+        if (prob >= 45 || isRainWmoCode(wCode)) icon = "🌧️";
+        else if (wSpeed >= 22) icon = "💨";
+
+        const row = document.createElement("div");
+        row.className = "day-row";
+        row.innerHTML = `
+          <div class="day-name">${dayLabel}</div>
+          <div class="day-icon">${icon}</div>
+          <div class="day-temp">🌡️ ${dMax}°/${dMin}°</div>
+          <div class="day-prob">${prob}%</div>
+        `;
+        weekList.appendChild(row);
+      });
+
+      document.getElementById("cacheStatus").textContent = fromCache
+        ? "Open-Meteo (సేవ్ చేసిన డేటా)"
+        : "Open-Meteo ద్వారా ఇప్పుడే నవీకరించబడింది";
+    }
+
+    // ==========================================
+    // 5. REALISTIC CANVAS 3D WEATHER ANIMATIONS
+    // ==========================================
+    function startStageAnimation(mode, badgeText) {
+      const stage = document.getElementById("stage3d");
+      const badge = document.getElementById("stageBadge");
+      const canvas = document.getElementById("weatherCanvas");
+      const ctx = canvas.getContext("2d");
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      stage.className = `stage-3d stage-${mode}`;
+      badge.textContent = badgeText;
+
+      canvas.width = stage.offsetWidth || 480;
+      canvas.height = stage.offsetHeight || 235;
+      const W = canvas.width;
+      const H = canvas.height;
+      let tick = 0;
+
+      if (mode === "sun") {
+        const motes = Array.from({ length: 24 }, () => ({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 1.5 + Math.random() * 2.5,
+          s: 0.2 + Math.random() * 0.4
+        }));
+
+        function drawSun() {
+          tick += 0.015;
+          ctx.clearRect(0, 0, W, H);
+          const cx = W * 0.5;
+          const cy = H * 0.46;
+
+          // Atmospheric outer glow
+          const outerGlow = ctx.createRadialGradient(cx, cy, 20, cx, cy, 150);
+          outerGlow.addColorStop(0, "rgba(254, 240, 138, 0.9)");
+          outerGlow.addColorStop(0.45, "rgba(250, 204, 21, 0.35)");
+          outerGlow.addColorStop(1, "rgba(250, 204, 21, 0)");
+          ctx.fillStyle = outerGlow;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 150, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Rotating volumetric sunbeams
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(tick * 0.4);
+          for (let i = 0; i < 12; i++) {
+            ctx.rotate((Math.PI * 2) / 12);
+            const rayGrad = ctx.createLinearGradient(0, 0, 145, 0);
+            rayGrad.addColorStop(0, "rgba(254, 249, 195, 0.55)");
+            rayGrad.addColorStop(1, "rgba(254, 249, 195, 0)");
+            ctx.fillStyle = rayGrad;
+            ctx.beginPath();
+            ctx.moveTo(35, -6);
+            ctx.lineTo(145, -18);
+            ctx.lineTo(145, 18);
+            ctx.lineTo(35, 6);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // 3D Shaded Sun Core
+          const sphere = ctx.createRadialGradient(cx - 14, cy - 14, 8, cx, cy, 52);
+          sphere.addColorStop(0, "#ffffff");
+          sphere.addColorStop(0.35, "#fef08a");
+          sphere.addColorStop(0.75, "#f59e0b");
+          sphere.addColorStop(1, "#ea580c");
+          ctx.fillStyle = sphere;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 52 + Math.sin(tick * 2) * 1.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Floating warm light motes
+          motes.forEach(m => {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+            ctx.fill();
+            m.y -= m.s;
+            if (m.y < 0) { m.y = H; m.x = Math.random() * W; }
+          });
+
+          animFrameId = requestAnimationFrame(drawSun);
+        }
+        drawSun();
+      } else if (mode === "rain") {
+        const drops = Array.from({ length: 75 }, () => ({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          len: 16 + Math.random() * 16,
+          speed: 8 + Math.random() * 6
+        }));
+        const splashes = [];
+
+        function drawCloud(cx, cy, scale) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(scale, scale);
+          const grad = ctx.createLinearGradient(0, -45, 0, 35);
+          grad.addColorStop(0, "#cbd5e1");
+          grad.addColorStop(0.55, "#64748b");
+          grad.addColorStop(1, "#334155");
+          ctx.fillStyle = grad;
+          ctx.shadowColor = "rgba(0,0,0,0.55)";
+          ctx.shadowBlur = 18;
+          ctx.shadowOffsetY = 10;
+
+          ctx.beginPath();
+          ctx.arc(-48, 5, 28, 0, Math.PI * 2);
+          ctx.arc(-15, -12, 38, 0, Math.PI * 2);
+          ctx.arc(26, -6, 32, 0, Math.PI * 2);
+          ctx.arc(54, 8, 24, 0, Math.PI * 2);
+          ctx.roundRect(-55, 4, 118, 28, 14);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawRain() {
+          tick += 0.02;
+          ctx.clearRect(0, 0, W, H);
+
+          // Falling angled raindrops
+          ctx.strokeStyle = "rgba(125, 211, 252, 0.85)";
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = "round";
+          drops.forEach(d => {
+            ctx.beginPath();
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x - 3.5, d.y + d.len);
+            ctx.stroke();
+
+            d.y += d.speed;
+            d.x -= 1.4;
+            if (d.y > H - 12) {
+              splashes.push({ x: d.x, y: H - 10, r: 2, alpha: 0.8 });
+              d.y = 55;
+              d.x = Math.random() * W;
+            }
+          });
+
+          // Ground splash ripples
+          for (let i = splashes.length - 1; i >= 0; i--) {
+            const s = splashes[i];
+            ctx.strokeStyle = `rgba(186, 230, 253, ${s.alpha})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(s.x, s.y, s.r * 2.2, s.r * 0.7, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            s.r += 0.7;
+            s.alpha -= 0.06;
+            if (s.alpha <= 0) splashes.splice(i, 1);
+          }
+
+          // Layered 3D Storm Clouds
+          drawCloud(W * 0.34 + Math.sin(tick) * 6, 56, 1.05);
+          drawCloud(W * 0.66 - Math.sin(tick) * 6, 62, 0.95);
+
+          animFrameId = requestAnimationFrame(drawRain);
+        }
+        drawRain();
+      } else {
+        const ribbons = Array.from({ length: 7 }, (_, i) => ({
+          y: 35 + i * 26,
+          x: Math.random() * W,
+          speed: 5 + (i % 3) * 2.2,
+          len: 110 + (i % 4) * 35
+        }));
+
+        function drawWind() {
+          tick += 0.04;
+          ctx.clearRect(0, 0, W, H);
+          ribbons.forEach((r, idx) => {
+            const grad = ctx.createLinearGradient(r.x, r.y, r.x + r.len, r.y);
+            grad.addColorStop(0, "rgba(255,255,255,0)");
+            grad.addColorStop(0.5, "rgba(209, 250, 229, 0.85)");
+            grad.addColorStop(1, "rgba(255,255,255,0)");
+
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 5;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(r.x, r.y);
+            ctx.bezierCurveTo(
+              r.x + r.len * 0.35, r.y - 14 * Math.sin(tick + idx),
+              r.x + r.len * 0.7, r.y + 14 * Math.sin(tick + idx),
+              r.x + r.len, r.y
+            );
+            ctx.stroke();
+
+            r.x += r.speed;
+            if (r.x > W + 40) r.x = -r.len - 20;
+          });
+          animFrameId = requestAnimationFrame(drawWind);
+        }
+        drawWind();
+      }
+    }
+
+    // ==========================================
+    // 6. TELUGU READ-ALOUD (ONLY LINE BELOW PERCENTAGE)
+    // ==========================================
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
+    function speakRainLine() {
+      const btn = document.getElementById("speakBtn");
+      const textToSpeak = spokenLineTelugu || "ఈరోజు వర్షం పడే అవకాశం తక్కువ";
+
+      if (!("speechSynthesis" in window)) {
+        alert("మీ ఫోన్‌లో వాయిస్ సపోర్ట్ లేదు.");
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+      } catch (e) {}
+
+      setTimeout(() => {
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
+        activeUtterance = utterance;
+        utterance.lang = "te-IN";
+        utterance.rate = 0.92;
+        utterance.pitch = 1.0;
+
+        const voices = window.speechSynthesis.getVoices();
+        const teluguVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes("te"));
+        if (teluguVoice) {
+          utterance.voice = teluguVoice;
+        }
+
+        utterance.onstart = () => {
+          btn.classList.add("speaking");
+          btn.textContent = "🔊 వింటున్నారు...";
+        };
+        utterance.onend = () => {
+          btn.classList.remove("speaking");
+          btn.textContent = "🔊 వినండి";
+        };
+        utterance.onerror = () => {
+          btn.classList.remove("speaking");
+          btn.textContent = "🔊 వినండి";
+        };
+
+        window.speechSynthesis.speak(utterance);
+      }, 60);
+    }
+
+    // ==========================================
+    // 7. >50% RAIN NOTIFICATIONS
+    // ==========================================
+    function enableNotifications() {
+      if (!("Notification" in window)) {
+        alert("మీ ఫోన్‌లో నోటిఫికేషన్ సపోర్ట్ లేదు.");
+        return;
+      }
+      Notification.requestPermission().then(perm => {
+        if (perm === "granted") {
+          document.getElementById("bellBtn").classList.add("active");
+          new Notification("పద్మాపురం వాతావరణ అలర్ట్", {
+            body: "50% కంటే ఎక్కువ వర్షం అవకాశం ఉన్నప్పుడు మీకు హెచ్చరిక వస్తుంది."
+          });
+        }
+      });
+    }
+
+    function triggerBrowserNotification(title, body) {
+      if ("Notification" in window && Notification.permission === "granted") {
+        const todayKey = "om_notified_" + new Date().toDateString();
+        if (!localStorage.getItem(todayKey)) {
+          new Notification(title, { body });
+          localStorage.setItem(todayKey, "1");
+        }
+      }
+    }
+
+    // Boot App
+    window.addEventListener("DOMContentLoaded", () => {
+      if ("Notification" in window && Notification.permission === "granted") {
+        document.getElementById("bellBtn").classList.add("active");
+      }
+      const initialLoc = getSavedLocation();
+      document.getElementById("villageName").textContent = initialLoc.name;
+      loadWeather(initialLoc);
+    });
+  </script>
+</body>
+</html>
